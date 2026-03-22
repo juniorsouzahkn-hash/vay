@@ -8,10 +8,26 @@ const state = {
 
 const BASE = {
   surnames: {
-    common: ["Silva", "Santos", "Oliveira", "Souza", "Rodrigues", "Ferreira", "Pereira", "Costa", "Almeida", "Carvalho", "Mendes", "Lima", "Sousa", "Rocha", "Martins"],
-    uncommon: ["Medici", "Visconti", "Borgonha", "Windsor", "Romanov", "Habsburgo", "Bourbon", "Montfort", "Lancaster", "Tudor"],
-    noble: ["Rothschild", "Plantageneta", "Capetiano", "Júlio-Claudiana", "Zhu", "Ptolomeu", "Nehru-Gandhi", "Walton", "Arnault", "Mars", "Koch", "Slim", "Ambani", "Hermès", "Rockefeller"],
-    rare: ["FitzRoy", "Blackwood", "Dracul", "Von Schatten", "Caesaris", "Borgia", "Valois", "Stuart"],
+    common: [
+      "Silva", "Santos", "Oliveira", "Souza", "Rodrigues", "Ferreira", "Pereira", "Costa", "Almeida", "Carvalho", "Mendes", "Lima", "Sousa", "Rocha", "Martins",
+      "Yamamoto", "Sato", "Suzuki", "Takahashi", "Watanabe", "Tanaka", "Nakamura", "Kobayashi", "Ito", "Kato",
+      "Wang", "Li", "Zhang", "Liu", "Chen", "Yang", "Huang", "Zhao", "Wu", "Zhou",
+      "Müller", "Schmidt", "Schneider", "Fischer", "Weber", "Meyer", "Wagner", "Becker", "Hoffmann", "Richter",
+      "Ivanov", "Petrov", "Sidorov", "Smirnov", "Volkov", "Orlov", "Kuznetsov", "Sokolov", "Romanov", "Morozov",
+    ],
+    uncommon: [
+      "Medici", "Visconti", "Borgonha", "Windsor", "Habsburgo", "Bourbon", "Montfort", "Lancaster", "Tudor",
+      "Nachtwald", "Eisenhart", "Kurokawa", "Shiranui", "Aoki", "Hoshino", "Shen", "Qin", "Xiao", "Longwei",
+      "Dragunov", "Raskolnikov", "Voronin", "Chernov", "Kowalski", "Novak", "Papadopoulos", "Dimitriou",
+    ],
+    noble: [
+      "Rothschild", "Plantageneta", "Capetiano", "Júlio-Claudiana", "Zhu", "Ptolomeu", "Nehru-Gandhi", "Walton", "Arnault", "Mars", "Koch", "Slim", "Ambani", "Hermès", "Rockefeller",
+      "Asakura", "Tokugawa", "Hohenzollern", "Rurikovich", "Qing", "Bagration", "Sforza", "Habsburg-Lothringen",
+    ],
+    rare: [
+      "FitzRoy", "Blackwood", "Dracul", "Von Schatten", "Caesaris", "Borgia", "Valois", "Stuart",
+      "Aetherion", "Nyx'Thar", "Vey'Khalor", "Raivaryn", "Zenkorai", "Orinthal", "Kaelvoss",
+    ],
   },
   raceWeighted: [["Humano", 55], ["Elfo", 12], ["Anão", 8], ["Meio-orc", 6], ["Tiefling", 5], ["Draconato", 4], ["Meio-elfo", 3], ["Gnomo", 2], ["Halfling", 2], ["Híbrida rara/procedural", 3]],
   classWeighted: [["Guerreiro", 22], ["Mago/Arcanista", 18], ["Ladino", 15], ["Clérigo/Paladino", 12], ["Bardo", 8], ["Druida", 7], ["Bruxo/Feiticeiro", 6], ["Artífice/Inventor", 5], ["Bárbaro", 4], ["Ranger/Caçador", 3]],
@@ -84,17 +100,52 @@ function proceduralWord(minParts = 2, maxParts = 4, capitalize = true) {
   return capitalize ? word.charAt(0).toUpperCase() + word.slice(1) : word;
 }
 
+function capitalizeWord(word) {
+  return word.charAt(0).toUpperCase() + word.slice(1).toLowerCase();
+}
+
+function generateFragmentSurname() {
+  const starts = ["oli", "sil", "carv", "fer", "sou", "yam", "kuro", "shen", "zh", "sch", "eisen", "vol", "dra", "mor", "rai", "vor", "kael", "nyx", "aeth", "tan", "naka", "soko"];
+  const mids = ["ei", "ai", "oa", "ia", "u", "o", "a", "e", "y", "zh", "kh", "th", "rr", "lv", "mn"];
+  const ends = ["ra", "var", "vyr", "eira", "son", "ski", "ov", "ova", "mann", "berg", "hara", "saki", "ling", "zov", "thal", "dor", "vich", "zaki", "hara", "mir"];
+  const core = `${pick(starts)}${pick(mids)}${pick(ends)}`.replace(/[^a-zA-Z']/g, "");
+  return capitalizeWord(core);
+}
+
+function generateHybridSurname(realSurname) {
+  const generated = generateFragmentSurname();
+  const connector = Math.random() < 0.22 ? "-" : " ";
+  return Math.random() < 0.5 ? `${realSurname}${connector}${generated}` : `${generated}${connector}${realSurname}`;
+}
+
 function proceduralColor() {
   return `${pick(MASSIVE.colorsPrefix)} ${pick(MASSIVE.colorsBase)} ${pick(MASSIVE.colorsSuffix)}`;
 }
 
 function generateSurname() {
   const tier = pickWeighted([["common", 65], ["uncommon", 20], ["noble", 10], ["rare", 5]]);
-  const useProcedural = tier === "rare" && Math.random() < 0.7;
-  let surname = useProcedural ? proceduralWord(2, 5) : pick(BASE.surnames[tier]);
+  const realBase = pick(BASE.surnames[tier]);
+  const roll = Math.random();
+  let surname;
+  if (tier === "rare" && roll < 0.42) {
+    surname = proceduralWord(2, 5);
+  } else if (roll < 0.24) {
+    surname = generateFragmentSurname();
+  } else if (roll < 0.43) {
+    surname = generateHybridSurname(realBase);
+  } else {
+    surname = realBase;
+  }
+
   if (Math.random() < 0.32) {
     const tier2 = pickWeighted([["common", 65], ["uncommon", 20], ["noble", 10], ["rare", 5]]);
-    const sn2 = tier2 === "rare" && Math.random() < 0.7 ? proceduralWord(2, 5) : pick(BASE.surnames[tier2]);
+    const real2 = pick(BASE.surnames[tier2]);
+    const r2 = Math.random();
+    let sn2;
+    if (tier2 === "rare" && r2 < 0.45) sn2 = proceduralWord(2, 5);
+    else if (r2 < 0.30) sn2 = generateFragmentSurname();
+    else if (r2 < 0.48) sn2 = generateHybridSurname(real2);
+    else sn2 = real2;
     surname = `${surname} ${sn2}`;
   }
   return { surname, tier };
