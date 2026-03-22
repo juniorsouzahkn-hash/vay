@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Vey Character Forge</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <div>
+          <h1>Projeto Vey</h1>
+          <p class="subtitle">Vey Character Forge • Gerador Profissional de Personagens</p>
+        </div>
+        <div class="topbar-actions">
+          <button id="generateAllBtn" class="btn primary">Gerar Aleatório Completo</button>
+          <button id="infiniteBtn" class="btn accent">Infinite Mode (10)</button>
+          <button id="saveBtn" class="btn">Salvar</button>
+          <button id="exportJsonBtn" class="btn">Exportar JSON</button>
+          <button id="exportPdfBtn" class="btn">Exportar PDF</button>
+        </div>
+      </header>
+
+      <main class="layout">
+        <section class="panel form-panel">
+          <h2>Campos Fixos (preservados exatamente)</h2>
+          <form id="fixedForm" autocomplete="off">
+            <label>Nome próprio
+              <input id="firstName" type="text" placeholder="Ex.: Lyra" required />
+            </label>
+            <label>Apelido / alcunha / nome de guerra (opcional)
+              <input id="nickname" type="text" placeholder="Ex.: A Chama Pálida" />
+            </label>
+
+            <div class="form-grid-2">
+              <label>Gênero
+                <select id="gender">
+                  <option>Masculino</option>
+                  <option>Feminino</option>
+                  <option>Não-binário</option>
+                  <option>Outro</option>
+                  <option>Prefiro não informar</option>
+                </select>
+              </label>
+              <label id="genderOtherWrap" class="hidden">Descrição de gênero (Outro)
+                <input id="genderOther" type="text" placeholder="Descreva" />
+              </label>
+            </div>
+
+            <div class="form-grid-2">
+              <label>Cor da pele
+                <input id="skinColor" list="skinPalette" placeholder="Escolha ou digite livre" />
+                <datalist id="skinPalette">
+                  <option value="Pele oliva"></option><option value="Pele bronzeada"></option><option value="Pele marfim"></option><option value="Pele âmbar"></option><option value="Pele ébano"></option>
+                  <option value="Pálida élfica"></option><option value="Prateada etérea"></option><option value="Escamas rubras dracônicas"></option><option value="Escamas obsidianas"></option><option value="Pele azul astral"></option>
+                  <option value="Pele violeta demoníaca"></option><option value="Luminescente feérica"></option>
+                </datalist>
+              </label>
+              <label>Cor do cabelo
+                <input id="hairColor" list="hairPalette" placeholder="Escolha ou digite livre" />
+                <datalist id="hairPalette">
+                  <option value="Preto"></option><option value="Castanho"></option><option value="Loiro"></option><option value="Ruivo"></option><option value="Branco"></option>
+                  <option value="Prata"></option><option value="Azul meia-noite"></option><option value="Verde musgo"></option><option value="Dourado arcano"></option><option value="Púrpura"></option>
+                </datalist>
+              </label>
+            </div>
+
+            <div class="form-grid-2">
+              <label>Cor dos olhos
+                <input id="eyeColor" list="eyePalette" placeholder="Escolha ou digite livre" />
+                <datalist id="eyePalette">
+                  <option value="Castanhos"></option><option value="Azuis"></option><option value="Verdes"></option><option value="Cinzas"></option><option value="Âmbar"></option>
+                  <option value="Vermelhos infernais"></option><option value="Dourados solares"></option><option value="Violeta arcana"></option><option value="Prateados lunares"></option>
+                </datalist>
+              </label>
+              <label>Idade aparente
+                <input id="apparentAge" type="text" placeholder="Ex.: aparenta 27 anos" />
+              </label>
+            </div>
+
+            <fieldset>
+              <legend>Foto de perfil</legend>
+              <div class="radio-inline">
+                <label><input type="radio" name="photoMode" value="upload" checked /> Upload</label>
+                <label><input type="radio" name="photoMode" value="url" /> URL</label>
+              </div>
+              <input id="photoUpload" type="file" accept="image/*" />
+              <input id="photoUrl" type="url" class="hidden" placeholder="https://..." />
+            </fieldset>
+          </form>
+
+          <div class="button-group">
+            <button id="regenStoryBtn" class="btn">Regerar Apenas História</button>
+            <button id="regenItemsBtn" class="btn">Regerar Apenas Armas & Equipamentos</button>
+            <button id="regenVisualBtn" class="btn">Regerar Apenas Roupas & Visual</button>
+            <button id="regenNamesBtn" class="btn">Regerar Apenas Títulos & Nomes</button>
+            <button id="regenClassBtn" class="btn">Regerar Apenas Classe e Habilidades</button>
+          </div>
+
+          <section class="saved-list">
+            <h3>Personagens Salvos</h3>
+            <div id="savedCharacters"></div>
+          </section>
+        </section>
+
+        <section class="panel sheet-panel" id="sheetArea">
+          <div class="sheet-header">
+            <img id="profilePreview" src="" alt="Foto do personagem" />
+            <div>
+              <h2 id="charFullName">Sem personagem</h2>
+              <p id="charMeta"></p>
+              <p id="charRarity"></p>
+            </div>
+          </div>
+
+          <div class="cards-grid">
+            <article class="card"><h3>Títulos</h3><ul id="titlesList"></ul></article>
+            <article class="card"><h3>Classe / Arquétipo</h3><p id="classBlock"></p></article>
+            <article class="card"><h3>Raça / Espécie</h3><p id="raceBlock"></p></article>
+            <article class="card"><h3>Personalidade e Alinhamento</h3><p id="personalityBlock"></p></article>
+            <article class="card"><h3>Habilidades & Magias</h3><p id="skillsBlock"></p></article>
+            <article class="card"><h3>Fraquezas</h3><ul id="weaknessesList"></ul></article>
+            <article class="card wide"><h3>Armas & Equipamentos</h3><ul id="itemsList"></ul></article>
+            <article class="card wide"><h3>Roupas, Armadura e Visual</h3><div id="visualBlock"></div></article>
+            <article class="card wide"><h3>História de Fundo</h3><div id="backstoryBlock"></div></article>
+          </div>
+        </section>
+      </main>
+
+      <section class="panel">
+        <h2>Infinite Mode • 10 variações</h2>
+        <div id="infiniteGrid" class="infinite-grid"></div>
+      </section>
+    </div>
+
+    <script src="app.js"></script>
+  </body>
+</html>
