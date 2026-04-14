@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hydra Theme Creator</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --sidebar: #11172a;
+      --header: #101a32;
+      --card: #161f3a;
+      --accent: #4f86ff;
+      --text: #e6edff;
+      --radius: 14px;
+      --shadow: 0 8px 24px rgba(0,0,0,.4);
+      --opacity: 1;
+      --blur: 0px;
+      --gradient: linear-gradient(135deg, rgba(79,134,255,.18), rgba(0,255,229,.08));
+      --font-body: 'Inter', sans-serif;
+      --font-title: 'Orbitron', sans-serif;
+      --font-button: 'Inter', sans-serif;
+    }
+    body { font-family: var(--font-body); }
+    .editor-highlight {
+      white-space: pre-wrap;
+      word-break: break-word;
+      color: #cbd5e1;
+    }
+    .token-key{color:#93c5fd}.token-brace{color:#fca5a5}.token-value{color:#86efac}.token-comment{color:#94a3b8}
+    .scrollbar-thin::-webkit-scrollbar{height:8px;width:8px}
+    .scrollbar-thin::-webkit-scrollbar-thumb{background:#334155;border-radius:8px}
+
+    #preview-root {
+      background: var(--bg);
+      color: var(--text);
+      border-radius: 20px;
+      overflow: hidden;
+      box-shadow: var(--shadow);
+      opacity: var(--opacity);
+      backdrop-filter: blur(var(--blur));
+      position: relative;
+      min-height: 620px;
+      background-image: var(--gradient);
+      background-blend-mode: overlay;
+    }
+    #root { display: grid; grid-template-columns: 230px 1fr; min-height: 620px; position: relative; }
+    .sidebar {
+      background: color-mix(in srgb, var(--sidebar) 84%, transparent);
+      border-right: 1px solid rgba(255,255,255,.08);
+      padding: 16px;
+      backdrop-filter: blur(var(--blur));
+    }
+    .header {
+      background: color-mix(in srgb, var(--header) 85%, transparent);
+      border-bottom: 1px solid rgba(255,255,255,.08);
+      padding: 14px 18px;
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+    }
+    .container__content { padding: 16px; }
+    .game-grid { display:grid; grid-template-columns: repeat(auto-fill, minmax(145px, 1fr)); gap: 14px; }
+    .game-card {
+      background: color-mix(in srgb, var(--card) 88%, transparent);
+      border: 1px solid rgba(255,255,255,.08);
+      border-radius: var(--radius);
+      overflow: hidden;
+      box-shadow: var(--shadow);
+      transition: transform .2s ease;
+    }
+    .game-card:hover { transform: translateY(-3px); }
+    .game-card h4 { font-family: var(--font-title); }
+    .btn {
+      background: var(--accent);
+      color: #fff;
+      border-radius: 10px;
+      padding: 7px 10px;
+      font-family: var(--font-button);
+    }
+    .bottom-panel {
+      position: sticky;
+      bottom: 0;
+      background: color-mix(in srgb, var(--header) 88%, transparent);
+      border-top: 1px solid rgba(255,255,255,.09);
+      padding: 10px 14px;
+      display:flex;justify-content:space-between;align-items:center;
+      backdrop-filter: blur(var(--blur));
+    }
+    .glass.transparent .sidebar,
+    .glass.transparent .header,
+    .glass.transparent .game-card,
+    .glass.transparent .bottom-panel { background: color-mix(in srgb, #000 25%, transparent); }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100">
+  <div class="min-h-screen p-4 lg:p-6">
+    <div class="max-w-[1800px] mx-auto grid grid-cols-1 xl:grid-cols-[420px_1fr] gap-4">
+      <aside class="bg-slate-900/80 border border-slate-700 rounded-2xl p-4 space-y-4 overflow-y-auto max-h-[95vh] scrollbar-thin">
+        <div>
+          <h1 class="text-2xl font-bold text-cyan-300">Hydra Theme Creator</h1>
+          <p class="text-xs text-slate-400">Editor avançado para criação de temas do Hydra Launcher.</p>
+        </div>
+
+        <section class="space-y-2">
+          <h2 class="font-semibold text-cyan-200">Temas de exemplo</h2>
+          <div class="grid grid-cols-2 gap-2" id="presetList"></div>
+        </section>
+
+        <section class="space-y-2">
+          <h2 class="font-semibold text-cyan-200">Cores principais</h2>
+          <div id="colorControls" class="grid grid-cols-2 gap-2"></div>
+        </section>
+
+        <section class="space-y-2">
+          <h2 class="font-semibold text-cyan-200">Fundo principal (#root)</h2>
+          <input id="bgUrl" class="w-full p-2 rounded bg-slate-800 border border-slate-700" placeholder="URL de imagem/GIF" />
+          <input id="bgUpload" type="file" accept="image/*" class="w-full text-sm" />
+          <div class="grid grid-cols-3 gap-2">
+            <select id="bgPosition" class="p-2 rounded bg-slate-800 border border-slate-700 text-sm">
+              <option>center center</option><option>top center</option><option>bottom center</option><option>left center</option><option>right center</option>
+            </select>
+            <select id="bgSize" class="p-2 rounded bg-slate-800 border border-slate-700 text-sm">
+              <option>cover</option><option>contain</option><option>auto</option>
+            </select>
+            <select id="bgRepeat" class="p-2 rounded bg-slate-800 border border-slate-700 text-sm">
+              <option>no-repeat</option><option>repeat</option><option>repeat-x</option><option>repeat-y</option>
+            </select>
+          </div>
+          <button id="applyGif" class="btn w-full">Aplicar fundo animado (GIF)</button>
+        </section>
+
+        <section class="space-y-2">
+          <h2 class="font-semibold text-cyan-200">Imagens em elementos</h2>
+          <select id="targetElement" class="w-full p-2 rounded bg-slate-800 border border-slate-700">
+            <option value=".sidebar">Sidebar</option>
+            <option value=".header">Header</option>
+            <option value=".game-card">Cards de jogos</option>
+            <option value=".bottom-panel">Bottom panel</option>
+            <option value="#preview-root">Container raiz</option>
+          </select>
+          <input id="multiUpload" type="file" accept="image/*" multiple class="w-full text-sm" />
+          <button id="applyElementImages" class="btn w-full">Aplicar imagens selecionadas</button>
+        </section>
+
+        <section class="space-y-2">
+          <h2 class="font-semibold text-cyan-200">Fontes personalizadas</h2>
+          <textarea id="fontImport" rows="2" class="w-full p-2 rounded bg-slate-800 border border-slate-700" placeholder="@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;700&display=swap');"></textarea>
+          <div class="grid grid-cols-3 gap-2">
+            <input id="fontBody" class="p-2 rounded bg-slate-800 border border-slate-700 text-sm" placeholder="Body" value="Inter, sans-serif">
+            <input id="fontTitle" class="p-2 rounded bg-slate-800 border border-slate-700 text-sm" placeholder="Títulos" value="Orbitron, sans-serif">
+            <input id="fontButton" class="p-2 rounded bg-slate-800 border border-slate-700 text-sm" placeholder="Botões" value="Inter, sans-serif">
+          </div>
+          <button id="applyFonts" class="btn w-full">Aplicar fontes</button>
+        </section>
+
+        <section class="space-y-2">
+          <h2 class="font-semibold text-cyan-200">Efeitos extras</h2>
+          <label class="text-sm">Blur <input id="blur" type="range" min="0" max="20" value="0" class="w-full" /></label>
+          <label class="text-sm">Opacidade <input id="opacity" type="range" min="0.2" max="1" step="0.05" value="1" class="w-full" /></label>
+          <label class="text-sm">Borda arredondada <input id="radius" type="range" min="0" max="28" value="14" class="w-full" /></label>
+          <label class="text-sm">Sombra <input id="shadow" type="range" min="0" max="40" value="24" class="w-full" /></label>
+          <label class="flex items-center gap-2"><input id="transparentToggle" type="checkbox" /> Modo transparente em painéis</label>
+          <textarea id="gradient" rows="2" class="w-full p-2 rounded bg-slate-800 border border-slate-700 text-sm" placeholder="linear-gradient(...)" ></textarea>
+          <button id="applyEffects" class="btn w-full">Aplicar efeitos</button>
+        </section>
+
+        <section class="space-y-2">
+          <h2 class="font-semibold text-cyan-200">Exportação profissional</h2>
+          <input id="themeName" class="w-full p-2 rounded bg-slate-800 border border-slate-700" placeholder="Nome do Tema" />
+          <input id="author" class="w-full p-2 rounded bg-slate-800 border border-slate-700" placeholder="Autor" />
+          <input id="friendCode" class="w-full p-2 rounded bg-slate-800 border border-slate-700" placeholder="Friend Code (ex: ABC123)" />
+          <textarea id="description" rows="2" class="w-full p-2 rounded bg-slate-800 border border-slate-700" placeholder="Descrição do tema"></textarea>
+          <button id="exportZip" class="btn w-full">Baixar .zip (tema + screenshot)</button>
+        </section>
+
+        <section class="space-y-2 text-sm text-slate-300">
+          <h2 class="font-semibold text-cyan-200">Guia rápido</h2>
+          <ol class="list-decimal pl-5 space-y-1">
+            <li>Crie e ajuste seu CSS no editor.</li>
+            <li>Exporte o .zip com nome + friend code.</li>
+            <li>Envie Pull Request para o repositório de temas.</li>
+          </ol>
+          <a class="text-cyan-300 underline" href="https://docs.hydralauncher.gg/themes" target="_blank">Documentação oficial</a><br />
+          <a class="text-cyan-300 underline" href="https://github.com/hydralauncher/hydra-themes" target="_blank">Repositório de temas</a>
+        </section>
+      </aside>
+
+      <main class="space-y-4">
+        <section class="bg-slate-900/80 border border-slate-700 rounded-2xl p-3">
+          <div class="flex items-center justify-between mb-2">
+            <h2 class="font-semibold text-cyan-200">Editor CSS ao vivo</h2>
+            <div class="flex gap-2">
+              <button id="applyCss" class="btn">Aplicar</button>
+              <button id="formatCss" class="btn !bg-slate-700">Formatar</button>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-2">
+            <textarea id="cssEditor" rows="16" class="w-full p-3 rounded bg-slate-950 border border-slate-700 font-mono text-sm"></textarea>
+            <pre id="cssHighlight" class="editor-highlight rounded bg-slate-950 border border-slate-700 p-3 text-sm overflow-auto"></pre>
+          </div>
+        </section>
+
+        <section class="bg-slate-900/80 border border-slate-700 rounded-2xl p-3">
+          <h2 class="font-semibold text-cyan-200 mb-2">Preview em tempo real do Hydra Launcher</h2>
+          <div id="preview-root" class="glass">
+            <div id="root">
+              <aside class="sidebar">
+                <h3 class="text-lg font-bold" style="font-family:var(--font-title)">Hydra</h3>
+                <nav class="mt-4 space-y-2 text-sm">
+                  <div class="p-2 rounded bg-white/5">Biblioteca</div>
+                  <div class="p-2 rounded hover:bg-white/5">Downloads</div>
+                  <div class="p-2 rounded hover:bg-white/5">Favoritos</div>
+                  <div class="p-2 rounded hover:bg-white/5">Configurações</div>
+                </nav>
+              </aside>
+              <section class="flex flex-col min-w-0">
+                <header class="header">
+                  <div>
+                    <h3 class="text-lg" style="font-family:var(--font-title)">Sua Biblioteca</h3>
+                    <p class="text-xs text-slate-300">9 jogos instalados</p>
+                  </div>
+                  <button class="btn">Atualizar</button>
+                </header>
+                <div class="container__content flex-1">
+                  <div class="game-grid" id="gameGrid"></div>
+                </div>
+                <div class="bottom-panel">
+                  <div class="text-xs">Hydra Launcher • Tema personalizado</div>
+                  <button class="btn">Jogar agora</button>
+                </div>
+              </section>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <style id="dynamicCss"></style>
+  <style id="fontStyle"></style>
+
+  <script>
+    const games = [
+      ["Cyber Drift", "https://images.unsplash.com/photo-1511512578047-dfb367046420?w=400"],
+      ["Nova Strike", "https://images.unsplash.com/photo-1493711662062-fa541adb3fc8?w=400"],
+      ["Skyline Ops", "https://images.unsplash.com/photo-1511882150382-421056c89033?w=400"],
+      ["Shadow Realm", "https://images.unsplash.com/photo-1542751110-97427bbecf20?w=400"],
+      ["Quantum Force", "https://images.unsplash.com/photo-1486572788966-cfd3df1f5b42?w=400"],
+      ["Neon Edge", "https://images.unsplash.com/photo-1504384308090-c894fdcc538d?w=400"],
+      ["Titan Rush", "https://images.unsplash.com/photo-1551103782-8ab07afd45c1?w=400"],
+      ["Retro Protocol", "https://images.unsplash.com/photo-1534423861386-85a16f5d13fd?w=400"]
+    ];
+
+    const presets = [
+      { name: "Nebula", vars: {"--bg":"#070b16","--sidebar":"#0d1325","--header":"#111a33","--card":"#121c38","--accent":"#59a6ff","--text":"#ecf4ff","--gradient":"linear-gradient(135deg, rgba(89,166,255,.25), rgba(0,200,255,.05))"}},
+      { name: "Inferno", vars: {"--bg":"#140b0b","--sidebar":"#221010","--header":"#2d1414","--card":"#311a1a","--accent":"#ff5b45","--text":"#ffe9e6","--gradient":"linear-gradient(135deg, rgba(255,91,69,.2), rgba(255,166,0,.08))"}},
+      { name: "Forest", vars: {"--bg":"#08140f","--sidebar":"#0f2018","--header":"#13271d","--card":"#173124","--accent":"#30c489","--text":"#e7fff3","--gradient":"linear-gradient(135deg, rgba(48,196,137,.2), rgba(18,255,201,.05))"}},
+      { name: "Purple Void", vars: {"--bg":"#0f0a18","--sidebar":"#1b1230","--header":"#21163d","--card":"#281d4d","--accent":"#9f6dff","--text":"#f2ecff","--gradient":"linear-gradient(135deg, rgba(159,109,255,.3), rgba(76,31,164,.08))"}},
+      { name: "Aqua Glass", vars: {"--bg":"#06131a","--sidebar":"#0b1e28","--header":"#102737","--card":"#123042","--accent":"#3bd9ff","--text":"#e3fbff","--gradient":"linear-gradient(135deg, rgba(59,217,255,.25), rgba(9,121,245,.08))"}}
+    ];
+
+    const cssEditor = document.getElementById('cssEditor');
+    const cssHighlight = document.getElementById('cssHighlight');
+    const dynamicCss = document.getElementById('dynamicCss');
+    const previewRoot = document.getElementById('preview-root');
+
+    function renderGames(){
+      const grid = document.getElementById('gameGrid');
+      grid.innerHTML = games.map(([name,cover]) => `
+        <article class="game-card">
+          <img src="${cover}" alt="${name}" class="h-28 w-full object-cover"/>
+          <div class="p-2 space-y-2">
+            <h4 class="text-sm font-bold">${name}</h4>
+            <button class="btn w-full text-xs">Executar</button>
+          </div>
+        </article>
+      `).join('');
+    }
+
+    function setVar(key, value){ document.documentElement.style.setProperty(key, value); }
+
+    function basicHighlight(css){
+      return css
+        .replace(/\/\*([\s\S]*?)\*\//g, '<span class="token-comment">/*$1*/</span>')
+        .replace(/([\{\}])/g, '<span class="token-brace">$1</span>')
+        .replace(/([a-zA-Z\-]+)(\s*:)/g, '<span class="token-key">$1</span>$2')
+        .replace(/(:\s*)([^;\n]+)(;?)/g, '$1<span class="token-value">$2</span>$3');
+    }
+
+    function applyCss(){ dynamicCss.textContent = cssEditor.value; }
+
+    function updateHighlight(){ cssHighlight.innerHTML = basicHighlight(cssEditor.value); }
+
+    cssEditor.value = `/* CSS personalizado do Hydra Theme Creator */
+#root .sidebar { border-right: 1px solid rgba(255,255,255,0.08); }
+#root .header { letter-spacing: .2px; }
+.game-card img { filter: saturate(1.08) contrast(1.03); }
+.btn { transition: all .2s ease; }
+.btn:hover { transform: translateY(-1px); filter: brightness(1.08); }
+`;
+
+    cssEditor.addEventListener('input', () => { updateHighlight(); applyCss(); });
+    document.getElementById('applyCss').addEventListener('click', applyCss);
+    document.getElementById('formatCss').addEventListener('click', () => {
+      cssEditor.value = cssEditor.value.split('\n').map(l => l.trimEnd()).join('\n');
+      updateHighlight();
+    });
+
+    const colorMap = [
+      ['background','--bg'],['sidebar','--sidebar'],['header','--header'],
+      ['cards','--card'],['accent','--accent'],['text','--text']
+    ];
+
+    const colorControls = document.getElementById('colorControls');
+    colorMap.forEach(([label,varName])=>{
+      const current = getComputedStyle(document.documentElement).getPropertyValue(varName).trim();
+      const wrap = document.createElement('label');
+      wrap.className='text-xs flex items-center gap-2 bg-slate-800/70 border border-slate-700 p-2 rounded';
+      wrap.innerHTML = `<span class="w-20 capitalize">${label}</span><input type="color" value="${toHex(current)}" data-var="${varName}" class="w-full h-8 bg-transparent"/>`;
+      colorControls.appendChild(wrap);
+    });
+
+    colorControls.addEventListener('input', (e)=>{
+      if(e.target.matches('input[type="color"]')) setVar(e.target.dataset.var, e.target.value);
+    });
+
+    function toHex(color){
+      if(color.startsWith('#')) return color;
+      const m = color.match(/\d+/g);
+      if(!m) return '#ffffff';
+      return '#' + m.slice(0,3).map(x => (+x).toString(16).padStart(2,'0')).join('');
+    }
+
+    document.getElementById('bgUpload').addEventListener('change', (e)=>{
+      const file = e.target.files[0];
+      if(!file) return;
+      const url = URL.createObjectURL(file);
+      document.getElementById('bgUrl').value = url;
+      applyRootBackground();
+    });
+
+    function applyRootBackground(){
+      const url = document.getElementById('bgUrl').value.trim();
+      const pos = document.getElementById('bgPosition').value;
+      const size = document.getElementById('bgSize').value;
+      const rep = document.getElementById('bgRepeat').value;
+      previewRoot.style.backgroundImage = `${getComputedStyle(document.documentElement).getPropertyValue('--gradient')}, ${url ? `url('${url}')` : 'none'}`;
+      previewRoot.style.backgroundPosition = `center center, ${pos}`;
+      previewRoot.style.backgroundSize = `auto, ${size}`;
+      previewRoot.style.backgroundRepeat = `repeat, ${rep}`;
+    }
+
+    ['bgUrl','bgPosition','bgSize','bgRepeat'].forEach(id=>{
+      document.getElementById(id).addEventListener('input', applyRootBackground);
+      document.getElementById(id).addEventListener('change', applyRootBackground);
+    });
+
+    document.getElementById('applyGif').addEventListener('click', applyRootBackground);
+
+    document.getElementById('applyElementImages').addEventListener('click', ()=>{
+      const target = document.getElementById('targetElement').value;
+      const files = [...document.getElementById('multiUpload').files];
+      if(!files.length) return;
+      const urls = files.map(f=>`url('${URL.createObjectURL(f)}')`).join(',');
+      document.querySelectorAll(target).forEach(el=>{
+        el.style.backgroundImage = urls;
+        el.style.backgroundSize = 'cover';
+        el.style.backgroundPosition = 'center';
+      });
+    });
+
+    document.getElementById('applyFonts').addEventListener('click', ()=>{
+      const imp = document.getElementById('fontImport').value.trim();
+      const body = document.getElementById('fontBody').value.trim();
+      const title = document.getElementById('fontTitle').value.trim();
+      const button = document.getElementById('fontButton').value.trim();
+      document.getElementById('fontStyle').textContent = imp;
+      if(body) setVar('--font-body', body);
+      if(title) setVar('--font-title', title);
+      if(button) setVar('--font-button', button);
+    });
+
+    document.getElementById('applyEffects').addEventListener('click', ()=>{
+      setVar('--blur', document.getElementById('blur').value + 'px');
+      setVar('--opacity', document.getElementById('opacity').value);
+      setVar('--radius', document.getElementById('radius').value + 'px');
+      const sh = document.getElementById('shadow').value;
+      setVar('--shadow', `0 ${Math.floor(sh/3)}px ${sh}px rgba(0,0,0,.45)`);
+      const grad = document.getElementById('gradient').value.trim();
+      if(grad) setVar('--gradient', grad);
+      previewRoot.classList.toggle('transparent', document.getElementById('transparentToggle').checked);
+      applyRootBackground();
+    });
+
+    function renderPresets(){
+      const wrap = document.getElementById('presetList');
+      wrap.innerHTML = '';
+      presets.forEach(p=>{
+        const b = document.createElement('button');
+        b.className='p-2 rounded bg-slate-800 border border-slate-700 hover:border-cyan-400 text-sm';
+        b.textContent = p.name;
+        b.onclick = ()=>{
+          Object.entries(p.vars).forEach(([k,v])=>setVar(k,v));
+          document.getElementById('gradient').value = p.vars['--gradient'] || '';
+          [...colorControls.querySelectorAll('input[type="color"]')].forEach(inp=>{
+            inp.value = toHex(getComputedStyle(document.documentElement).getPropertyValue(inp.dataset.var).trim());
+          });
+          applyRootBackground();
+        };
+        wrap.appendChild(b);
+      });
+    }
+
+    function slugify(v){ return (v||'tema').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-zA-Z0-9]+/g,'-').replace(/^-+|-+$/g,''); }
+
+    function buildThemeCss(){
+      return `${document.getElementById('fontStyle').textContent || ''}\n\n:root {\n  --bg: ${getComputedStyle(document.documentElement).getPropertyValue('--bg').trim()};\n  --sidebar: ${getComputedStyle(document.documentElement).getPropertyValue('--sidebar').trim()};\n  --header: ${getComputedStyle(document.documentElement).getPropertyValue('--header').trim()};\n  --card: ${getComputedStyle(document.documentElement).getPropertyValue('--card').trim()};\n  --accent: ${getComputedStyle(document.documentElement).getPropertyValue('--accent').trim()};\n  --text: ${getComputedStyle(document.documentElement).getPropertyValue('--text').trim()};\n  --radius: ${getComputedStyle(document.documentElement).getPropertyValue('--radius').trim()};\n  --shadow: ${getComputedStyle(document.documentElement).getPropertyValue('--shadow').trim()};\n  --opacity: ${getComputedStyle(document.documentElement).getPropertyValue('--opacity').trim()};\n  --blur: ${getComputedStyle(document.documentElement).getPropertyValue('--blur').trim()};\n  --gradient: ${getComputedStyle(document.documentElement).getPropertyValue('--gradient').trim()};\n  --font-body: ${getComputedStyle(document.documentElement).getPropertyValue('--font-body').trim()};\n  --font-title: ${getComputedStyle(document.documentElement).getPropertyValue('--font-title').trim()};\n  --font-button: ${getComputedStyle(document.documentElement).getPropertyValue('--font-button').trim()};\n}\n\n${cssEditor.value}`;
+    }
+
+    document.getElementById('exportZip').addEventListener('click', async ()=>{
+      const theme = document.getElementById('themeName').value.trim();
+      const author = document.getElementById('author').value.trim();
+      const friend = document.getElementById('friendCode').value.trim();
+      const desc = document.getElementById('description').value.trim();
+      if(!theme || !friend){ alert('Preencha Nome do Tema e Friend Code.'); return; }
+
+      const folderName = `${slugify(theme)}-${slugify(friend)}`;
+      const base = `themes/${folderName}`;
+      const zip = new JSZip();
+      const canvas = await html2canvas(document.getElementById('preview-root'), {backgroundColor: null, scale: 1.5});
+      const screenshot = canvas.toDataURL('image/png').split(',')[1];
+
+      zip.file(`${base}/tema.css`, buildThemeCss());
+      zip.file(`${base}/screenshot.png`, screenshot, {base64:true});
+      zip.file(`${base}/metadata.txt`, `Nome: ${theme}\nAutor: ${author}\nFriend Code: ${friend}\nDescrição: ${desc}\n`);
+
+      const blob = await zip.generateAsync({type:'blob'});
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `${folderName}.zip`;
+      a.click();
+      URL.revokeObjectURL(a.href);
+    });
+
+    renderGames();
+    renderPresets();
+    updateHighlight();
+    applyCss();
+    applyRootBackground();
+  </script>
+</body>
+</html>
